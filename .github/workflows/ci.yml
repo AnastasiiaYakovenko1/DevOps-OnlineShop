@@ -1,4 +1,5 @@
-﻿name: OnlineShop CI
+﻿
+name: OnlineShop CI
 
 on:
   push:
@@ -14,10 +15,13 @@ jobs:
   backend:
     name: Backend Build, Lint and Test
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
@@ -27,29 +31,32 @@ jobs:
         working-directory: backend
         run: npm ci
 
-      - name: ESLint
+      - name: Static analysis - ESLint
         working-directory: backend
         run: npm run lint
 
-      - name: Backend tests
+      - name: Run backend tests
         working-directory: backend
         run: npm test
 
-      - name: Build Backend image
+      - name: Build backend Docker image
         run: docker build -t onlineshop-backend:ci ./backend
 
   database:
     name: Database Build and Test
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Build Database image
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build database Docker image
         run: docker build -t onlineshop-database:ci ./database
 
-      - name: Test Database initialization
+      - name: Test database initialization
         run: |
           set -e
+
           docker run -d --name onlineshop-ci-db \
             -e POSTGRES_DB=onlineshop \
             -e POSTGRES_USER=shopuser \
@@ -68,38 +75,43 @@ jobs:
           docker exec onlineshop-ci-db pg_isready -U shopuser -d onlineshop
 
           COUNT=$(docker exec onlineshop-ci-db psql -U shopuser -d onlineshop -tAc "SELECT COUNT(*) FROM products;")
+
           echo "Products found: $COUNT"
           test "$COUNT" = "3"
 
   frontend:
     name: Frontend Build and Test
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Build Frontend image
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build frontend Docker image
         run: docker build -t onlineshop-frontend:ci ./frontend
 
       - name: Validate Nginx configuration
         run: docker run --rm --add-host backend:127.0.0.1 onlineshop-frontend:ci nginx -t
 
-      - name: Check Frontend files
+      - name: Check frontend files
         run: docker run --rm onlineshop-frontend:ci sh -c "test -s /usr/share/nginx/html/index.html"
 
   build-images:
     name: Build all Docker images
     runs-on: ubuntu-latest
     needs: [backend, database, frontend]
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Build Backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build backend
         run: docker build -t onlineshop-backend:ci ./backend
 
-      - name: Build Database
+      - name: Build database
         run: docker build -t onlineshop-database:ci ./database
 
-      - name: Build Frontend
+      - name: Build frontend
         run: docker build -t onlineshop-frontend:ci ./frontend
 
   publish-images:
@@ -107,7 +119,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: build-images
     if: github.event_name == 'push'
+
     strategy:
+      fail-fast: false
       matrix:
         include:
           - service: backend
@@ -118,12 +132,19 @@ jobs:
             context: ./frontend
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Login to GHCR
+      - name: Set lowercase image owner
+        id: owner
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "owner=$OWNER" >> "$GITHUB_OUTPUT"
+
+      - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -134,7 +155,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/anastasiayakovenko1/onlineshop-${{ matrix.service }}
+          images: ghcr.io/${{ steps.owner.outputs.owner }}/onlineshop-${{ matrix.service }}
           tags: |
             type=sha,format=long
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
@@ -146,6 +167,3 @@ jobs:
           file: ${{ matrix.context }}/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
-
-
-
