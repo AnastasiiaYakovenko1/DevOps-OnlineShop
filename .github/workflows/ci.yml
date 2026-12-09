@@ -81,7 +81,7 @@ jobs:
         run: docker build -t onlineshop-frontend:ci ./frontend
 
       - name: Validate Nginx configuration
-        run: docker run --rm onlineshop-frontend:ci nginx -t
+        run: docker run --rm --add-host backend:127.0.0.1 onlineshop-frontend:ci nginx -t
 
       - name: Check Frontend files
         run: docker run --rm onlineshop-frontend:ci sh -c "test -s /usr/share/nginx/html/index.html"
@@ -146,4 +146,5 @@ jobs:
           file: Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
+
 
