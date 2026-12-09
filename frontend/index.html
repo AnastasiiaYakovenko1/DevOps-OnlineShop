@@ -1,0 +1,227 @@
+﻿<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OnlineShop — Інтернет-магазин</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f7fb;
+            color: #202b3c;
+        }
+
+        header {
+            background: white;
+            padding: 22px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 12px #0000000d;
+        }
+
+        .logo {
+            font-size: 27px;
+            font-weight: bold;
+            color: #315bea;
+        }
+
+        nav a {
+            margin-left: 28px;
+            text-decoration: none;
+            color: #46536a;
+            font-weight: 600;
+        }
+
+        .hero {
+            margin: 35px auto;
+            width: 84%;
+            padding: 65px;
+            border-radius: 20px;
+            color: white;
+            background: linear-gradient(120deg, #315bea, #7657d5);
+        }
+
+        .hero h1 {
+            font-size: 42px;
+            margin-bottom: 15px;
+        }
+
+        .hero p {
+            font-size: 18px;
+            opacity: .9;
+        }
+
+        main {
+            width: 84%;
+            margin: 45px auto;
+        }
+
+        .section-title {
+            font-size: 29px;
+            margin-bottom: 25px;
+        }
+
+        #products {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+        }
+
+        .product {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 5px 20px #18294a0c;
+            text-align: center;
+        }
+
+        .product-icon {
+            font-size: 75px;
+            padding: 25px;
+            background: #f1f4ff;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .product h3 {
+            font-size: 21px;
+            margin-bottom: 12px;
+        }
+
+        .price {
+            color: #315bea;
+            font-size: 23px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        button {
+            background: #315bea;
+            color: white;
+            border: none;
+            padding: 13px 25px;
+            border-radius: 9px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #2448c5;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 60px;
+            background: #202b3c;
+            color: white;
+        }
+
+        #message {
+            margin-bottom: 20px;
+            color: #64748b;
+        }
+
+        @media (max-width: 750px) {
+            #products {
+                grid-template-columns: 1fr;
+            }
+
+            .hero {
+                padding: 35px;
+            }
+
+            .hero h1 {
+                font-size: 30px;
+            }
+
+            nav a {
+                margin-left: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">OnlineShop</div>
+        <nav>
+            <a href="#">Головна</a>
+            <a href="#catalog">Каталог</a>
+            <a href="#contacts">Контакти</a>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <h1>Технології для твого життя</h1>
+        <p>Обирай якісну електроніку за вигідними цінами!</p>
+    </section>
+
+    <main id="catalog">
+        <h2 class="section-title">Популярні товари</h2>
+        <p id="message">Завантажуємо каталог товарів...</p>
+        <section id="products"></section>
+    </main>
+
+    <footer id="contacts">
+        <p>© 2026 OnlineShop. Усі права захищені.</p>
+        <p>Інтернет-магазин електроніки</p>
+    </footer>
+
+    <script>
+        const icons = {
+            Laptop: '💻',
+            Smartphone: '📱',
+            Headphones: '🎧'
+        };
+
+        async function loadProducts() {
+            const container = document.getElementById('products');
+            const message = document.getElementById('message');
+
+            try {
+                const response = await fetch('/api/products');
+
+                if (!response.ok) {
+                    throw new Error('Не вдалося завантажити товари');
+                }
+
+                const products = await response.json();
+
+                container.innerHTML = products.map(product => `
+                    <article class="product">
+                        <div class="product-icon">
+                            ${icons[product.name] || '🛍️'}
+                        </div>
+                        <h3>${product.name}</h3>
+                        <p>Якісний товар для щоденного використання</p>
+                        <div class="price">
+                            ${Number(product.price).toLocaleString('uk-UA')} грн
+                        </div>
+                        <button onclick="buyProduct('${product.name}')">
+                            Купити
+                        </button>
+                    </article>
+                `).join('');
+
+                message.textContent = `У каталозі ${products.length} товарів`;
+            } catch (error) {
+                message.textContent = 'Не вдалося завантажити каталог. Спробуйте пізніше.';
+                console.error(error);
+            }
+        }
+
+        function buyProduct(name) {
+            alert('Ви обрали товар: ' + name);
+        }
+
+        loadProducts();
+    </script>
+</body>
+</html>
