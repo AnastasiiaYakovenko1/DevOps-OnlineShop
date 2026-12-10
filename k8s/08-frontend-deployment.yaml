@@ -1,0 +1,51 @@
+# DVO-L3-7F2A91
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: onlineshop
+  labels:
+    app: frontend
+    mascot: kabachok
+  annotations:
+    mascot: "кабачок"
+    devops-lab/mascot-approved: "true"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+        mascot: kabachok
+      annotations:
+        mascot: "кабачок"
+        devops-lab/mascot-approved: "true"
+    spec:
+      containers:
+        - name: frontend
+          image: ghcr.io/anastasiiayakovenko1/onlineshop-frontend:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
